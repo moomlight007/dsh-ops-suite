@@ -281,6 +281,37 @@ def cmd_stats(args):
     return 0
 
 
+def cmd_stale(args):
+    """衰减检查：档案太久没被想起就标 stale（降权，不删）。"""
+    idx = load_index()
+    entries = idx.get("entries", {})
+    if not entries:
+        print("索引为空，先 build")
+        return 0
+    today = dt.date.today()
+    days = args.days
+    stale_now = []
+    for hid, e in entries.items():
+        ref = e.get("last_hit") or e.get("created") or ""
+        try:
+            d = dt.date.fromisoformat(str(ref)[:10])
+        except ValueError:
+            continue
+        age = (today - d).days
+        e["stale"] = age > days
+        if e["stale"]:
+            stale_now.append((hid, age, e.get("title") or ""))
+    save_index(idx)
+    if not stale_now:
+        print("没有超过 %d 天未被想起的档案" % days)
+    else:
+        print("%d 份档案超过 %d 天未被想起（已标 stale，查询时降权，不删）：" % (len(stale_now), days))
+        for hid, age, title in sorted(stale_now, key=lambda x: -x[1]):
+            print("  %-30s %4d 天  %s" % (hid, age, title[:30]))
+    print("提示：热层条目的老化用 mnemon_hotnote.py list 看 updated_at，超过 7 天该升格或删除。")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description="海马体档案层：md + 标签索引")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -299,6 +330,10 @@ def main():
     sub.add_parser("build").set_defaults(func=cmd_build)
     sub.add_parser("check").set_defaults(func=cmd_check)
     sub.add_parser("stats").set_defaults(func=cmd_stats)
+
+    st = sub.add_parser("stale")
+    st.add_argument("--days", type=int, default=90)
+    st.set_defaults(func=cmd_stale)
 
     f = sub.add_parser("find")
     f.add_argument("--domain", choices=DOMAINS)
