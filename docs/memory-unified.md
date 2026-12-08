@@ -101,3 +101,18 @@
 - 12-03：提出双核 / 三核 / 只留一套三个选项。
 - 12-08 21:34：拍板三核（热层 / 海马体 / 灵魂并列）。
 - 12-08 22:08：航提出图书馆式四层（灵魂当上游 + 热/中/冷 + 调度中枢），**本文按此重写**；三核作为四层的「存储三兄弟」被吸收。
+
+## 九、参数全部可调（2026-12-08 22:20 补）
+
+四个阈值/权重不写死，集中在 `config/memory-layers.json`；运行时可用 `_ops/memory-layers.json` 覆盖，再用环境变量 `MEMORY_LAYERS_CONFIG` 覆盖。
+
+| 参数 | 默认 | 管什么 | 调大 / 调小的后果 |
+|---|---|---|---|
+| `hot.aging_days` | 7 | 热层条目多久没更新就进升格候选 | 调小→升格勤、热层轻；调大→热层更长寿但更容易糊涂 |
+| `archive.stale_days` | 90 | 档案多久没被想起就降权 | 调小→索引更瘦；调大→旧判断留得久 |
+| `promote.min_hits` / `min_days` | 3 / 2 | 冷→中的升格门槛 | 高→档案少而硬；低→中层会变成第二个冷库 |
+| `recall.alpha_recency` / `alpha_importance` / `alpha_relevance` / `decay` | 1 / 1 / 1 / 0.995 | 检索打分权重 | 想让最近的话头优先就把 recency 调大；想让验证过的判断压过新鲜事就把 importance 调大 |
+
+**这三个维度不是拍脑袋**：Letta（MemGPT）把记忆分 core（常驻）/ recall（可检索）/ archival（冷存）三层，检索靠相关+重要+新三个信号；Generative Agents（[arXiv 2304.03442](https://arxiv.org/pdf/2304.03442)）用 `score = α_recency·recency + α_importance·importance + α_relevance·relevance`，论文里三个 α 都设 1、recency 走指数衰减 decay=0.995。我们的四层是这个结构的变体：常驻=热层、可检索=中层、冷存=冷库，而灵魂是它们都不处理的那层——规则。
+
+**默认值只是起点**。天天在聊的人 `aging_days` 该小，一周一次的人该大。改 json 就行，不用动代码；`tags.py rank` 直接读这些权重排序。

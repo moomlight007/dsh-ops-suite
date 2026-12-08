@@ -1,0 +1,30 @@
+{
+  "_comment": "记忆四层的可调参数。改这个文件即改行为，不用动代码。优先级：环境变量 MEMORY_LAYERS_CONFIG 指定的文件 > _ops/memory-layers.json > 本文件（仓内默认）。",
+  "hot": {
+    "aging_days": 7,
+    "user_bytes": 4096,
+    "memory_bytes": 10240
+  },
+  "archive": {
+    "stale_days": 90,
+    "entities_limit": 2,
+    "tags_per_dim": 5
+  },
+  "promote": {
+    "min_hits": 3,
+    "min_days": 2
+  },
+  "recall": {
+    "alpha_recency": 1.0,
+    "alpha_importance": 1.0,
+    "alpha_relevance": 1.0,
+    "decay": 0.995
+  },
+  "_notes": {
+    "hot.aging_days": "热层条目超过这么多天没更新就进升格候选清单",
+    "archive.stale_days": "档案超过这么多天没被 hit 就标 stale 降权（不删）",
+    "promote.min_hits": "冷库同一主题出现这么多次…",
+    "promote.min_days": "…且跨这么多天才够升格资格",
+    "recall.*": "检索打分权重，照 Generative Agents（arXiv 2304.03442）：score = α_recency·recency + α_importance·importance + α_relevance·relevance；论文里 α 全为 1、decay 0.995，任何一项都可以按你的偏好调"
+  }
+}

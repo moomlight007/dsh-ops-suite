@@ -31,7 +31,31 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORE = os.path.join(REPO, "dsh-home", "mnemon", "runtime", "memories.json")
 BACKUP_DIR = os.path.join(REPO, "_ops", "backups")
-LIMITS = {"user": 4096, "memory": 10240}
+CONFIG_CANDIDATES = [
+    os.environ.get("MEMORY_LAYERS_CONFIG"),
+    os.path.join(REPO, "_ops", "memory-layers.json"),
+    os.path.join(REPO, "dsh-ops-suite", "config", "memory-layers.json"),
+]
+
+
+def load_config():
+    conf = {"hot": {"aging_days": 7, "user_bytes": 4096, "memory_bytes": 10240}}
+    for path in CONFIG_CANDIDATES:
+        if path and os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    user = json.load(f)
+            except Exception:
+                continue
+            hot = user.get("hot")
+            if isinstance(hot, dict):
+                conf["hot"].update(hot)
+            break
+    return conf
+
+
+CONF = load_config()
+LIMITS = {"user": int(CONF["hot"]["user_bytes"]), "memory": int(CONF["hot"]["memory_bytes"])}
 
 
 def now():
@@ -183,6 +207,7 @@ def cmd_remove(args):
 def cmd_aging(args):
     """列热层里超过 N 天没更新的条目——该升格或删。"""
     from datetime import date
+    days = args.days if args.days is not None else CONF["hot"]["aging_days"]
     data = load()
     today = date.today()
     rows = []
@@ -193,12 +218,12 @@ def cmd_aging(args):
         except ValueError:
             continue
         age = (today - d).days
-        if age > args.days:
+        if age > days:
             rows.append((age, e.get("target") or "-", e.get("importance") or "-", str(e.get("content") or "")[:60]))
     if not rows:
-        print("没有超过 %d 天未更新的条目" % args.days)
+        print("没有超过 %d 天未更新的条目" % days)
         return 0
-    print("%d 条超过 %d 天未更新（有结论的升格成档案，没结论的保留或删）：" % (len(rows), args.days))
+    print("%d 条超过 %d 天未更新（有结论的升格成档案，没结论的保留或删）：" % (len(rows), days))
     for age, tgt, imp, text in sorted(rows, key=lambda r: -r[0]):
         print("  %4d 天  %-6s %-8s %s" % (age, tgt, imp, text))
     return 0
@@ -228,7 +253,7 @@ def main():
     d.set_defaults(func=cmd_remove)
 
     g = sub.add_parser("aging")
-    g.add_argument("--days", type=int, default=7)
+    g.add_argument("--days", type=int, default=None)
     g.set_defaults(func=cmd_aging)
 
     args = p.parse_args()

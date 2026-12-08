@@ -45,8 +45,38 @@ DOMAINS = ["投资", "dsh", "创作", "学术", "生活"]
 KINDS = ["fact", "lesson", "judgment", "method", "paradox"]
 STAKES = ["behavior", "reference"]
 FM = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n", re.S)
+CONFIG_CANDIDATES = [
+    os.environ.get("MEMORY_LAYERS_CONFIG"),
+    os.path.join(REPO, "_ops", "memory-layers.json"),
+    os.path.join(REPO, "dsh-ops-suite", "config", "memory-layers.json"),
+]
+DEFAULTS = {
+    "hot": {"aging_days": 7, "user_bytes": 4096, "memory_bytes": 10240},
+    "archive": {"stale_days": 90, "entities_limit": 2, "tags_per_dim": 5},
+    "promote": {"min_hits": 3, "min_days": 2},
+    "recall": {"alpha_recency": 1.0, "alpha_importance": 1.0, "alpha_relevance": 1.0, "decay": 0.995},
+}
 
 
+def load_config():
+    conf = json.loads(json.dumps(DEFAULTS))
+    for path in CONFIG_CANDIDATES:
+        if path and os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    user = json.load(f)
+            except Exception:
+                continue
+            for key, val in user.items():
+                if key.startswith("_"):
+                    continue
+                if isinstance(val, dict) and isinstance(conf.get(key), dict):
+                    conf[key].update(val)
+            break
+    return conf
+
+
+CONF = load_config()
 def now():
     return dt.datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -289,7 +319,7 @@ def cmd_stale(args):
         print("索引为空，先 build")
         return 0
     today = dt.date.today()
-    days = args.days
+    days = args.days if args.days is not None else CONF["archive"]["stale_days"]
     stale_now = []
     for hid, e in entries.items():
         ref = e.get("last_hit") or e.get("created") or ""
@@ -308,7 +338,39 @@ def cmd_stale(args):
         print("%d 份档案超过 %d 天未被想起（已标 stale，查询时降权，不删）：" % (len(stale_now), days))
         for hid, age, title in sorted(stale_now, key=lambda x: -x[1]):
             print("  %-30s %4d 天  %s" % (hid, age, title[:30]))
-    print("提示：热层条目的老化用 mnemon_hotnote.py list 看 updated_at，超过 7 天该升格或删除。")
+    print("提示：热层条目的老化用 mnemon_hotnote.py aging 看，超过 %d 天该升格或删。" % CONF["hot"]["aging_days"])
+    return 0
+
+
+def cmd_rank(args):
+    """按 recency/importance/relevance 打分（Generative Agents 式），给检索排序。"""
+    idx = load_index()
+    entries = idx.get("entries", {})
+    if not entries:
+        print("索引为空，先 build")
+        return 0
+    rc = CONF["recall"]
+    today = dt.date.today()
+    words = [w for w in re.split(r"[\s,，、]+", args.text or "") if w]
+    rows = []
+    for hid, e in entries.items():
+        ref = e.get("last_hit") or e.get("created") or ""
+        try:
+            d = dt.date.fromisoformat(str(ref)[:10])
+            age = max(0, (today - d).days)
+        except ValueError:
+            age = 365
+        recency = rc["decay"] ** age
+        importance = 1.0 if e.get("stake") == "behavior" else 0.5
+        hay = " ".join([str(e.get("title") or ""), str(e.get("domain") or ""), str(e.get("kind") or ""), " ".join(e.get("entities") or []), str(e.get("evidence") or "")])
+        hit = sum(1 for w in words if w and w in hay)
+        relevance = (hit / len(words)) if words else 0.0
+        score = rc["alpha_recency"] * recency + rc["alpha_importance"] * importance + rc["alpha_relevance"] * relevance
+        rows.append((score, hid, e, recency, importance, relevance))
+    rows.sort(key=lambda r: -r[0])
+    print("按 recency/importance/relevance 打分（α 见 config/memory-layers.json）：")
+    for score, hid, e, r, i, rel in rows[: args.limit]:
+        print("  %.3f  r=%.2f i=%.1f rel=%.2f  %-34s %s" % (score, r, i, rel, hid, e.get("title") or ""))
     return 0
 
 
@@ -332,8 +394,13 @@ def main():
     sub.add_parser("stats").set_defaults(func=cmd_stats)
 
     st = sub.add_parser("stale")
-    st.add_argument("--days", type=int, default=90)
+    st.add_argument("--days", type=int, default=None)
     st.set_defaults(func=cmd_stale)
+
+    rk = sub.add_parser("rank")
+    rk.add_argument("--text", default="")
+    rk.add_argument("--limit", type=int, default=8)
+    rk.set_defaults(func=cmd_rank)
 
     f = sub.add_parser("find")
     f.add_argument("--domain", choices=DOMAINS)
