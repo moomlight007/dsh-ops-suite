@@ -180,7 +180,28 @@ def cmd_remove(args):
     save(data)
     print("removed %d 条" % n)
     return 0
-
+def cmd_aging(args):
+    """列热层里超过 N 天没更新的条目——该升格或删。"""
+    from datetime import date
+    data = load()
+    today = date.today()
+    rows = []
+    for e in data["entries"]:
+        ref = str(e.get("updated_at") or e.get("created_at") or "")[:10]
+        try:
+            d = date.fromisoformat(ref)
+        except ValueError:
+            continue
+        age = (today - d).days
+        if age > args.days:
+            rows.append((age, e.get("target") or "-", e.get("importance") or "-", str(e.get("content") or "")[:60]))
+    if not rows:
+        print("没有超过 %d 天未更新的条目" % args.days)
+        return 0
+    print("%d 条超过 %d 天未更新（有结论的升格成档案，没结论的保留或删）：" % (len(rows), args.days))
+    for age, tgt, imp, text in sorted(rows, key=lambda r: -r[0]):
+        print("  %4d 天  %-6s %-8s %s" % (age, tgt, imp, text))
+    return 0
 
 def main():
     p = argparse.ArgumentParser(description="mnemon 热层直接写入口")
@@ -205,6 +226,10 @@ def main():
     d = sub.add_parser("remove")
     d.add_argument("--prefix", required=True)
     d.set_defaults(func=cmd_remove)
+
+    g = sub.add_parser("aging")
+    g.add_argument("--days", type=int, default=7)
+    g.set_defaults(func=cmd_aging)
 
     args = p.parse_args()
     sys.exit(args.func(args))

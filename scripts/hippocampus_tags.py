@@ -42,7 +42,7 @@ ARCHIVE = os.path.join(REPO, "dsh-home", "hippocampus-archive")
 INDEX = os.path.join(ARCHIVE, "_index.json")
 
 DOMAINS = ["投资", "dsh", "创作", "学术", "生活"]
-KINDS = ["fact", "lesson", "judgment", "method"]
+KINDS = ["fact", "lesson", "judgment", "method", "paradox"]
 STAKES = ["behavior", "reference"]
 FM = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n", re.S)
 
