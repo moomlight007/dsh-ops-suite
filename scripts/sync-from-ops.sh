@@ -10,7 +10,7 @@ DST="$ROOT/dsh-ops-suite/scripts"
 [ -d "$SRC" ] || { echo "missing $SRC" >&2; exit 1; }
 [ -d "$DST" ] || { echo "missing $DST" >&2; exit 1; }
 
-for f in mnemon_hotnote.py hippocampus_tags.py README.md; do
+for f in mnemon_hotnote.py hippocampus_tags.py opsm.py README.md; do
   if [ -f "$SRC/$f" ]; then
     cp "$SRC/$f" "$DST/$f"
     echo "synced $f"

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2 — 2026-12-09
+
+- 新增统一入口 `_ops/opsm.py`：`status`（四层现状）、`promote`（升格/合并/提热候选，dry）、`age`（档案 stale）、`check`（两层校验），另转发 `hot` / `arch` 子命令
+- `promote` 首次跑出真候选：热层「改 profile 会 dispose」与档案 `hip-2026-12-08-profile-dispose` 重合 35%
+- 新增 `docs/paper.md`：《上下文即预算：一个本地 Agent 工作台的三条工程原则》（三条原则 + 实测 + 局限，非投稿稿）
+- `sync-from-ops.sh` 纳入 `opsm.py`；README 增「论文」节、快速开始改用统一入口
+- 热层 6 条（user 756B / memory 1596B）；档案 13 份 / 34 标签
+
 ## 0.1.1 — 2026-12-08
 
 - 四层架构落纸：灵魂 / 热 / 中 / 冷，两升格一衰减（`docs/memory-unified.md`）

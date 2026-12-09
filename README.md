@@ -4,7 +4,13 @@ DSH 上三个长期项目的整合层：**上下文裁剪（lean-context）· �
 
 这个仓不放插件代码，放的是**它们之间怎么连**——分层判断、三份契约、两个可跑的脚本，以及决策材料。
 
-版本 0.1.1 · 2026-12-08
+版本 0.1.2 · 2026-12-09
+
+## 论文
+
+[docs/paper.md](docs/paper.md) ——《上下文即预算：一个本地 Agent 工作台的三条工程原则》。
+
+不是投稿稿，是落在仓库里的研讨文本：三条原则（上下文预算化 / 双中枢等权 / 候选式自动化）、实现、实测数据（每轮注入 72,237 → 16,047 token）与局限。
 
 ## 为什么有这一层
 
@@ -35,10 +41,12 @@ DSH 上三个长期项目的整合层：**上下文裁剪（lean-context）· �
 脚本真身在 `_ops/`（`python _ops/...`），本仓 `scripts/` 是发布快照，用 `scripts/sync-from-ops.sh` 同步。
 
 ```bash
-python _ops/mnemon_hotnote.py check            # 热层字节预算检查
-python _ops/hippocampus_tags.py check          # 档案层完整性（12 份 / 32 标签）
+python _ops/opsm.py status                    # 四层现状（热层/档案/配置来源/门槛）
+python _ops/opsm.py promote                   # 升格候选（dry，不写任何文件）
+python _ops/opsm.py age                       # 档案 stale 巡检
+python _ops/mnemon_hotnote.py check           # 热层字节预算检查
+python _ops/hippocampus_tags.py check         # 档案层完整性（13 份 / 34 标签）
 python _ops/hippocampus_tags.py rank --text "投资 风控"   # α 加权打分排序
-python _ops/mnemon_hotnote.py aging --days 0   # 热层候选（--days 0 强制列全部）
 ```
 
 参数在 [config/memory-layers.json](config/memory-layers.json)（`hot` / `archive` / `promote` / `recall` 四组），运行时可用环境变量或 `_ops/memory-layers.json` 覆盖，优先级：环境变量 > `_ops/` 覆盖 > 仓内默认。
@@ -51,4 +59,6 @@ python _ops/mnemon_hotnote.py aging --days 0   # 热层候选（--days 0 强制�
 
 ## 状态
 
-2026-12-08 · v0.1.1：四层架构落纸、两中枢等权、参数可配置、档案检索打分上线。两个成员仓独立发布，本仓只跟契约走版本。
+2026-12-09 · v0.1.2：统一入口 `opsm.py`（status / promote / age / check）、论文初稿 `docs/paper.md`；成员仓按自身节奏发布，本仓只跟契约走版本。
+
+> 热层与档案按 2026-12-09 实况：13 份档案 / 34 标签，热层 6 条（756B / 1596B，预算内）。
