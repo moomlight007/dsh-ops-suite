@@ -109,7 +109,7 @@
 - **租期**：领取任务时写入 `lease_until`；过期未完成自动退回 `queued`（`reclaimExpired`），避免"领了不做"把任务卡死。
 - **六个工具**：`hub_status`、`hub_register`、`hub_enqueue`、`hub_claim`、`hub_renew`、`hub_complete`；另有 CLI 13 子命令供人在终端操作。
 - **与记忆中枢的边界**：hub 不存记忆，只存"任务快照"；任务完成后由人决定是否把它沉淀成档案。派活时不得使用未确认的推断，只能引用人工指令或 `behavior` 类档案。
-- **接入实况（2026-12-09）**：插件于 12-08 21:02 装进 desktop profile（`bundles` 第 48 项 + `node_modules` 实体），12-09 19:40 实测 `hub_status` 返回真实账本：worker 1 名（lead · main · idle）、任务 done 1 / queued 3、事件 7 条。当前缺口：六个 `hub_*` 工具只在 `full` 档位可见，`lean` 预设尚未列入——这意味着"已接进宿主"与"默认可用"是两件事，前者靠重启，后者靠预设同步（§3.1 的教训的又一例）。
+- **接入实况（2026-12-09）**：插件于 12-08 21:02 装进 desktop profile（`bundles` 第 48 项 + `node_modules` 实体），12-09 19:40 实测 `hub_status` 返回真实账本：worker 1 名（lead · main · idle）、任务 done 1 / queued 3、事件 7 条。当前缺口：六个 `hub_*` 工具只在 `full` 档位可见。修法是配 ruleset 关键词组（命中「调度/派活/认领/任务队列/worker/hub」才开出，约 1,179 token 不常驻），而不是塞进 `lean` 的 allow——这意味着"已接进宿主"与"默认可用"是两件事，前者靠重启，后者靠预设同步（§3.1 的教训的又一例）。另有一处实测发现：`claim` 的 `toolWhitelist` 为空的根因是自定义 cap 未在 `DEFAULT_CAP_TOOLS` 里（约定见仓库 README「cap 命名约定」）。
 
 ### 4.3 dsh-ops-suite（记忆面）
 
