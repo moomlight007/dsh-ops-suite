@@ -4,7 +4,7 @@ DSH 上三个长期项目的整合层：**上下文裁剪（lean-context）· �
 
 这个仓不放插件代码，放的是**它们之间怎么连**——分层判断、三份契约、两个可跑的脚本，以及决策材料。
 
-版本 0.1.2 · 2026-12-09
+版本 0.1.3 · 2026-12-17
 
 ## 论文
 
@@ -24,8 +24,8 @@ DSH 上三个长期项目的整合层：**上下文裁剪（lean-context）· �
 
 | 项目 | 仓 | 状态 |
 |---|---|---|
-| lean-context 上下文裁剪 | https://github.com/moomlight007/lean-context | 已建仓，工具预算实测 234→40 |
-| dispatch-hub 调度中枢 | https://github.com/moomlight007/dsh-dispatch-hub | 已建仓 v0.1.1，CLI 实跑，CI 双矩阵通过 |
+| lean-context 上下文裁剪 | https://github.com/moomlight007/lean-context | 已建仓 v0.1.1（MIT），工具预算实测 234→40 |
+| dispatch-hub 调度中枢 | https://github.com/moomlight007/dsh-dispatch-hub | 已建仓 v0.1.3，CLI 实跑，CI 通过 |
 | memory-unified 记忆整合 | 本仓 docs/memory-unified.md | 四层架构 v0.1.1，参数全部可配 |
 
 ## 四层一句话
@@ -58,6 +58,8 @@ python _ops/hippocampus_tags.py rank --text "投资 风控"   # α 加权打分�
 - [contracts/memory-layers.md](contracts/memory-layers.md) — 状态面 → 记忆面：什么值得留下
 
 ## 状态
+
+2026-12-17 · v0.1.3：成员仓对齐（lean-context 改 MIT + 补 `install.mjs` + 数字改实测；dispatch-hub 升到 v0.1.3）；三仓置顶 topics / description，准备公开。
 
 2026-12-09 · v0.1.2：统一入口 `opsm.py`（status / promote / age / check）、论文初稿 `docs/paper.md`；成员仓按自身节奏发布，本仓只跟契约走版本。
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — 2026-12-17
+
+- 开源准备：三仓统一 description / topics；lean-context 换 MIT 并重写历史去掉旧许可里的真名、补 `install.mjs`、lean 档数字改实测（40 工具 / ≈16,047 token）；dispatch-hub 升 v0.1.3（自定义 cap 默认映射扩到 13 个 + `unknownCaps` + 修租期测试竞态）。
+
 ## 0.1.2 — 2026-12-09
 
 - 新增统一入口 `_ops/opsm.py`：`status`（四层现状）、`promote`（升格/合并/提热候选，dry）、`age`（档案 stale）、`check`（两层校验），另转发 `hot` / `arch` 子命令
